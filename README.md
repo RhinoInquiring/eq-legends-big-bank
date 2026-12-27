@@ -1,0 +1,65 @@
+# EQ Legends Big Bank
+
+One big bank window for EverQuest Legends: every slot of every bank bag in a single grid, like one large bag.
+
+- The grid rewraps as you resize the window, and scrolls.
+- Bank bags, coins and buttons stay in place on the left.
+- Only the bank window changes. The rest of your skin stays as it is.
+
+## Download
+
+Get one zip from the [latest release](../../releases/latest). Pick the skin you use and a slot size:
+
+| Skin | Small slots | Full-size slots |
+|---|---|---|
+| `default` | `default-30px.zip` | `default-40px.zip` |
+| `default_light` | `default_light-30px.zip` | `default_light-40px.zip` |
+| `default_modern` | `default_modern-30px.zip` | `default_modern-40px.zip` |
+
+With 30 pixel slots the window can be made narrower (926 pixels instead of 1176).
+
+## Install
+
+1. Open `EverQuest Legends\uifiles`, then the folder of your skin.
+2. If it holds an `EQUI_BankWnd.xml`, rename that to `EQUI_BankWnd.xml.stock`. That is your backup. (`default_light` has none.)
+3. Unpack the zip into `uifiles`. The file lands in the right skin folder.
+4. In game, type `/loadskin default_modern 1`, with the name of your skin. The `1` keeps your window positions.
+
+To undo it, delete the new `EQUI_BankWnd.xml`, take `.stock` off the name of the old one, and load the skin again.
+
+A game update can put the original bank window back. If so, install again.
+
+## Good to know
+
+- The downloads have room for a full bank: 16 bags with 50 slots each, 800 slots. With smaller bags, the extra slots just show as empty.
+- An item that sits directly in a bank spot, without a bag, shows on the left.
+- If slots at the bottom are out of line, make the window wider. The game misplaces slots when the grid gets too tall. The smallest window size prevents it on a 1440 pixel high screen; a smaller screen may need more width.
+
+## Fit the grid to your own bags (optional)
+
+`one_bank.py` builds the grid with exactly the slots you have. It needs Windows and Python 3.12 or newer.
+
+1. In game, type `/outputfile inventory`.
+2. Run the script. It keeps the original file for you:
+
+```
+py one_bank.py --game "C:\path\to\EverQuest Legends" --install default_modern
+```
+
+3. In game, type `/loadskin default_modern 1`.
+
+Add `--size 40` for full-size slots. `--remove default_modern` puts the original bank window back.
+
+To refit after changing a bag, leave `py one_bank.py --game "..." --watch` running and make an in-game social with these lines:
+
+```
+/outputfile inventory
+/pause 40
+/loadskin default_modern 1
+```
+
+## Credits
+
+The slot addresses follow [EQL_VertUI](https://github.com/Simplistik78/EQL_VertUI).
+
+Unofficial fan project, not affiliated with or endorsed by Daybreak Game Company. EverQuest is their trademark, and the bank window files are based on the ones that come with the game.
