@@ -1,10 +1,10 @@
 # EQ Legends Big Bank
 
-One big bank window for EverQuest Legends: every slot of every bank bag in a single grid, like one large bag.
+One big bank window for EverQuest Legends: the slots of every bank bag together, like one large bag.
 
 ![Bank window with every bag slot in one grid](docs/default-30px.png)
 
-*The `default` skin with 30 pixel slots, fitted to a 654-slot bank with the script.*
+*The `default` skin with 30 pixel slots. The screenshots are from v1.0.0; since v1.1.0 every bag starts on its own row.*
 
 ![Bank window in the light skin](docs/default_light-30px.png)
 
@@ -14,7 +14,8 @@ One big bank window for EverQuest Legends: every slot of every bank bag in a sin
 
 *`default_modern`, 30 pixel slots.*
 
-- The grid rewraps as you resize the window, and scrolls.
+- Every bag starts at the first column, with a small gap before the next one.
+- Each bag's slots rewrap as you resize the window, and all bags scroll together.
 - Bank bags, coins and buttons stay in place on the left.
 - Only the bank window changes. The rest of your skin stays as it is.
 
@@ -43,13 +44,13 @@ A game update can put the original bank window back. If so, install again.
 
 ## Good to know
 
-- The downloads have room for a full bank: 16 bags with 50 slots each, 800 slots. With smaller bags, the extra slots just show as empty.
+- The downloads have room for a full bank: 16 bags with 50 slots each, 800 slots. With a smaller bag, the rest of its rows just shows as empty.
 - An item that sits directly in a bank spot, without a bag, shows on the left.
 - If slots at the bottom are out of line, make the window wider. The game misplaces slots when the grid gets too tall. The smallest window size prevents it on a 1440 pixel high screen; a smaller screen may need more width.
 
-## Fit the grid to your own bags (optional)
+## Fit the window to your own bags (optional)
 
-`one_bank.py` builds the grid with exactly the slots you have. It needs Windows and Python 3.12 or newer.
+`one_bank.py` builds the window with exactly the slots you have. It needs Windows and Python 3.12 or newer.
 
 1. In game, type `/outputfile inventory`.
 2. Run the script. It keeps the original file for you:

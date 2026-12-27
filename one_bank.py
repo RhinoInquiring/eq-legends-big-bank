@@ -1,11 +1,12 @@
-"""Build EverQuest Legends bank windows that show every bank bag as one big grid.
+"""Build EverQuest Legends bank windows that show the slots of every bank bag in one big window.
 
 The grid fits the bags the character really has. The game's UI files hold no logic, so a program has to
 refit it: leave `py one_bank.py --watch` running and make this in-game hotkey (a social):
     /outputfile inventory
     /pause 40
     /loadskin onebank 1
-Drag the window's edges to reshape it: the slots reflow, and scroll beside the fixed left panel if they do not all fit.
+Every bag starts at the first column. Drag the window's edges to reshape it: each bag's slots reflow, and all bags
+scroll together beside the fixed left panel.
 Press the hotkey at first use and after adding, removing or swapping a bank bag, or on another character.
 
 Each run writes the separate skin uifiles/onebank, plus any stock skin it is installed in, in that skin's own style.
@@ -28,14 +29,16 @@ SKINS = ['default', 'default_light', 'default_modern']
 FILE = 'EQUI_BankWnd.xml'
 SIZES = [30, 40]    # grid slots: 40 is the native icon size, 30 fits a full bank in a narrower window (VertUI uses it)
 GAP = 2             # between slots, as in the bag window
+BAG_GAP = {30: 8, 40: 4}  # between bags; 40 pixel slots leave less room under MAX_H
 LEFT, TOP = 90, 0   # grid starts right of the bank panel
 SCROLL = 20         # room for the scrollbar, so it never costs a column at the starting size
 MIN_COLS = 4
 MIN_H = 672         # shortest grid area: keeps every button of the left panel in view
-# ponytail: found by eye on a 1440 high screen with 40 pixel slots: 33 rows are fine, further down slots land out of
-# line (35, 37 and 41 rows did). If the limit is really a height, 30 pixel slots could go to about 43 rows; lower it if
+# ponytail: found by eye on a 1440 high screen: a grid of 33 rows or 1404 pixels is fine, from 35 rows (1470 pixels) on
+# slots land out of line. Unknown whether rows or height count, or the screen's height, so both are kept; lower them if
 # a smaller screen shows the same.
-MAX_ROWS = 33
+MAX_ROWS, MAX_H = 33, 1404
+START_H = 900       # tallest grid area at first, so that the window fits a 1080 high screen
 PAD_X, PAD_Y = 16, 26  # window frame, as in the stock window (262x234 around 246x208)
 
 
@@ -87,12 +90,37 @@ def bank_cells(text, stock):
     return cells
 
 
+def by_bag(cells):
+    """Cells in blocks: one per bag, and one for each run of spots without a bag."""
+    blocks, last = [], None
+    for cell in cells:
+        bag = cell.split('/')[1] if cell.count('/') == 2 else 'loose'
+        if bag != last:
+            blocks.append([])
+        blocks[-1].append(cell)
+        last = bag
+    return blocks
+
+
+def rows_height(blocks, cols, size):
+    rows = sum(-(-len(block) // cols) for block in blocks)
+    return rows, rows * (size + GAP) + (len(blocks) - 1) * BAG_GAP[size]
+
+
+def fewest_cols(blocks, size):
+    for cols in range(MIN_COLS, max(map(len, blocks))):
+        rows, height = rows_height(blocks, cols, size)
+        if rows <= MAX_ROWS and height <= MAX_H:
+            return cols
+    return max(MIN_COLS, *map(len, blocks))
+
+
 def build(stock, cells, size, cols=None):
     step = size + GAP
-    # wide-screen shape, but a small bank fills the height the panel needs anyway
-    least = max(MIN_COLS, math.ceil(len(cells) / MAX_ROWS))
-    cols = max(least, cols) if cols else max(least, 6, min(math.ceil(math.sqrt(len(cells) * 1.7)), math.ceil(len(cells) / (PANEL_H // step))))
-    slots, pieces = [], []
+    blocks = by_bag(cells)
+    least = fewest_cols(blocks, size)
+    cols = max(least, cols or 0)
+    slots = []
     for i, eqtype in enumerate(cells):
         name = f'OB_{i}'
         slots.append(f'''	<InvSlot item="{name}">
@@ -106,19 +134,22 @@ def build(stock, cells, size, cols=None):
 		<EQType>{eqtype}</EQType>
 	</InvSlot>
 ''')
-        pieces.append(f'\t\t<Pieces>{name}</Pieces>\n')
-    # Same recipe as the minion picker in the stock EQUI_OverseerWnd: a scrolling box that stretches with the window,
-    # and in it a grid that stretches sideways only, its height following the slots (also how bags reflow).
+    # Same recipe as the minion list in the stock EQUI_OverseerWnd: a scrolling column that stretches with the window, and
+    # in it one grid per bag that stretches sideways only, its height following its slots (also how bags reflow).
     # Seen working in game. Keep the DrawTemplate: without one a scrolling box shows nothing. Do not let the window
-    # itself scroll the grid: that left some slots out of line after a resize. The scrollbar is always on (no AutoVScroll) so
-    # that it never changes the grid's width by coming and going.
-    grid = f'''	<TileLayoutBox item="OB_Grid">
-		<ScreenID>OB_Grid</ScreenID>
+    # itself scroll the grids: that left some slots out of line after a resize. The scrollbar is always on (no
+    # AutoVScroll) so that it never changes the width by coming and going. ours() looks for the name OB_Grid.
+    grid, first = '', 0
+    for n, block in enumerate(blocks):
+        pieces = ''.join(f'\t\t<Pieces>OB_{i}</Pieces>\n' for i in range(first, first + len(block)))
+        first += len(block)
+        grid += f'''	<TileLayoutBox item="OB_Bag{n}">
+		<ScreenID>OB_Bag{n}</ScreenID>
 		<DrawTemplate>WDT_RoundedNoTitle</DrawTemplate>
 		<RelativePosition>true</RelativePosition>
 		<Size>
 			<CX>{cols * step}</CX>
-			<CY>{-(-len(cells) // cols) * step}</CY>
+			<CY>{-(-len(block) // cols) * step}</CY>
 		</Size>
 		<AutoStretchHorizontal>true</AutoStretchHorizontal>
 		<RightAnchorToLeft>false</RightAnchorToLeft>
@@ -130,9 +161,11 @@ def build(stock, cells, size, cols=None):
 		<AnchorToLeft>true</AnchorToLeft>
 		<FirstPieceTemplate>false</FirstPieceTemplate>
 		<SnapToChildren>true</SnapToChildren>
-{''.join(pieces)}	</TileLayoutBox>
-	<Screen item="OB_Scroll">
-		<ScreenID>OB_Scroll</ScreenID>
+{pieces}	</TileLayoutBox>
+'''
+    bags = ''.join(f'\t\t<Pieces>TileLayoutBox:OB_Bag{n}</Pieces>\n' for n in range(len(blocks)))
+    grid += f'''	<VerticalLayoutBox item="OB_Grid">
+		<ScreenID>OB_Grid</ScreenID>
 		<DrawTemplate>WDT_Inner</DrawTemplate>
 		<RelativePosition>true</RelativePosition>
 		<AutoStretch>true</AutoStretch>
@@ -142,12 +175,13 @@ def build(stock, cells, size, cols=None):
 		<RightAnchorToLeft>false</RightAnchorToLeft>
 		<Style_VScroll>true</Style_VScroll>
 		<Style_Transparent>true</Style_Transparent>
-		<Pieces>TileLayoutBox:OB_Grid</Pieces>
-	</Screen>
+		<Style_Dividers>false</Style_Dividers>
+		<ResizeLast>false</ResizeLast>
+		<Spacing>{BAG_GAP[size]}</Spacing>
+{bags}	</VerticalLayoutBox>
 '''
-    rows = -(-len(cells) // cols)
     head, screen = restack(stock).split('\t<Screen item="BankWnd">', 1)
-    width, height = LEFT + cols * step + SCROLL + PAD_X, max(MIN_H, rows * step) + PAD_Y
+    width, height = LEFT + cols * step + SCROLL + PAD_X, min(START_H, max(MIN_H, rows_height(blocks, cols, size)[1])) + PAD_Y
     screen, n = re.subn(r'<CX>\d+</CX>(\s*)<CY>\d+</CY>',
                         rf'<CX>{width}</CX>\g<1><CY>{height}</CY>', screen, count=1)
     screen, sizable = re.subn('<Style_Sizable>false</Style_Sizable>', f'''<Style_Sizable>true</Style_Sizable>
@@ -156,7 +190,7 @@ def build(stock, cells, size, cols=None):
     assert sizable == 1, 'stock bank window has no Style_Sizable line'
     assert n == 1, 'stock bank window has no size'
     body, end = screen.rsplit('\t</Screen>', 1)
-    return head + ''.join(slots) + grid + '\t<Screen item="BankWnd">' + body + '\t\t<Pieces>Screen:OB_Scroll</Pieces>\n\t</Screen>' + end
+    return head + ''.join(slots) + grid + '\t<Screen item="BankWnd">' + body + '\t\t<Pieces>VerticalLayoutBox:OB_Grid</Pieces>\n\t</Screen>' + end
 
 
 def check(xml, cells):
@@ -165,11 +199,14 @@ def check(xml, cells):
     assert len(items) == len(set(items)), 'duplicate item names'
     screen = root.find("Screen[@item='BankWnd']")
     pieces = [p.text.split(':')[-1] for p in screen.findall('Pieces')]
-    tiles = [p.text for p in root.findall("TileLayoutBox[@item='OB_Grid']/Pieces")]
+    bags = [root.find(f"TileLayoutBox[@item='{p.text.split(':')[-1]}']") for p in root.findall("VerticalLayoutBox[@item='OB_Grid']/Pieces")]
+    tiles = [p.text for bag in bags for p in bag.findall('Pieces')]
     for names in (pieces, tiles):
         assert len(names) == len(set(names)) and set(names) <= set(items), 'bad Pieces list'
     eqtypes = {e.get('item'): e.findtext('EQType') for e in root.findall('InvSlot')}
-    assert 'OB_Scroll' in pieces and root.findtext("Screen[@item='OB_Scroll']/Pieces") == 'TileLayoutBox:OB_Grid'
+    assert 'OB_Grid' in pieces and len(bags) == len(by_bag(cells))
+    for bag in bags:  # one bag per block
+        assert len(by_bag([eqtypes[p.text] for p in bag.findall('Pieces')])) == 1, 'bags mixed'
     assert [eqtypes[n] for n in tiles] == cells and len(set(cells)) == len(cells)
     for e in root:
         assert e.findtext('Style_VScroll') != 'true' or e.findtext('DrawTemplate'), f'{e.get("item")} would be blank'
