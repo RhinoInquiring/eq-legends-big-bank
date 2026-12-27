@@ -13,6 +13,8 @@ Each run writes the separate skin uifiles/onebank, plus any stock skin it is ins
 `--install default_modern` puts that file into the stock skin and keeps the original beside it as
 EQUI_BankWnd.xml.stock; `--remove default_modern` puts the original back. With --watch, installed skins refit too.
 `--size 40` or `--size 30` sets the slot size of uifiles/onebank and the skins it is installed in; later runs keep it.
+`--bags joined` runs the slots of all bags together without gaps, `--bags rows` starts every bag on its own row (the
+default); later runs keep that too.
 `--pack` builds the six release zips in dist/: one per stock skin and slot size, for a full bank (16 bags of 50 slots).
 """
 import argparse
@@ -29,6 +31,7 @@ SKINS = ['default', 'default_light', 'default_modern']
 FILE = 'EQUI_BankWnd.xml'
 SIZES = [30, 40]    # grid slots: 40 is the native icon size, 30 fits a full bank in a narrower window (VertUI uses it)
 GAP = 2             # between slots, as in the bag window
+JOINED = '<!-- bags joined -->'  # marks a built file, so that a refit keeps the layout
 BAG_GAP = {30: 8, 40: 4}  # between bags; 40 pixel slots leave less room under MAX_H
 LEFT, TOP = 90, 0   # grid starts right of the bank panel
 SCROLL = 20         # room for the scrollbar, so it never costs a column at the starting size
@@ -115,9 +118,9 @@ def fewest_cols(blocks, size):
     return max(MIN_COLS, *map(len, blocks))
 
 
-def build(stock, cells, size, cols=None):
+def build(stock, cells, size, cols=None, joined=False):
     step = size + GAP
-    blocks = by_bag(cells)
+    blocks = [cells] if joined else by_bag(cells)
     least = fewest_cols(blocks, size)
     cols = max(least, cols or 0)
     slots = []
@@ -190,7 +193,7 @@ def build(stock, cells, size, cols=None):
     assert sizable == 1, 'stock bank window has no Style_Sizable line'
     assert n == 1, 'stock bank window has no size'
     body, end = screen.rsplit('\t</Screen>', 1)
-    return head + ''.join(slots) + grid + '\t<Screen item="BankWnd">' + body + '\t\t<Pieces>VerticalLayoutBox:OB_Grid</Pieces>\n\t</Screen>' + end
+    return head + (f'\t{JOINED}\n' if joined else '') + ''.join(slots) + grid + '\t<Screen item="BankWnd">' + body + '\t\t<Pieces>VerticalLayoutBox:OB_Grid</Pieces>\n\t</Screen>' + end
 
 
 def check(xml, cells):
@@ -204,9 +207,10 @@ def check(xml, cells):
     for names in (pieces, tiles):
         assert len(names) == len(set(names)) and set(names) <= set(items), 'bad Pieces list'
     eqtypes = {e.get('item'): e.findtext('EQType') for e in root.findall('InvSlot')}
-    assert 'OB_Grid' in pieces and len(bags) == len(by_bag(cells))
+    joined = JOINED in xml
+    assert 'OB_Grid' in pieces and len(bags) == (1 if joined else len(by_bag(cells)))
     for bag in bags:  # one bag per block
-        assert len(by_bag([eqtypes[p.text] for p in bag.findall('Pieces')])) == 1, 'bags mixed'
+        assert joined or len(by_bag([eqtypes[p.text] for p in bag.findall('Pieces')])) == 1, 'bags mixed'
     assert [eqtypes[n] for n in tiles] == cells and len(set(cells)) == len(cells)
     for e in root:
         assert e.findtext('Style_VScroll') != 'true' or e.findtext('DrawTemplate'), f'{e.get("item")} would be blank'
@@ -268,7 +272,7 @@ def remove(uifiles, skin):
     print(f'{skin}: original bank window is back')
 
 
-def make(game, inv, cols, size=None, installed=()):
+def make(game, inv, cols, size=None, installed=(), bags=None):
     uifiles, text = game / 'uifiles', inv.read_text('utf-8', 'replace')
     live = ['onebank'] + [skin for skin in SKINS if skin in installed or ours(uifiles / skin / FILE)]
     jobs = [(skin, uifiles / skin, size or size_of(uifiles / skin / FILE)) for skin in live]
@@ -278,7 +282,9 @@ def make(game, inv, cols, size=None, installed=()):
         cells = bank_cells(text, stock)
         if not cells:
             raise ValueError(f'no bank slots listed in {inv.name}')
-        xml = build(stock, cells, px, cols)
+        now = folder / FILE
+        joined = bags == 'joined' if bags else ours(now) and JOINED in now.read_text('ascii')
+        xml = build(stock, cells, px, cols, joined)
         built.append((skin, folder, xml, check(xml, cells)))
     for skin, folder, xml, _ in built:
         if folder == uifiles / skin and skin in SKINS:
@@ -288,7 +294,7 @@ def make(game, inv, cols, size=None, installed=()):
     print(f'{inv.name}: {len(cells)} slots ({sum('/' not in c[10:] for c in cells)} without a bag)')
     for (skin, folder, px), (_, _, xml, (width, height)) in zip(jobs, built):
         least = ET.fromstring(xml).findtext("Screen[@item='BankWnd']/MinHSize")
-        print(f'  {folder}: {px} pixel slots, window {width}x{height}, at least {least} wide', flush=True)
+        print(f'  {folder}: {px} pixel slots, {"bags joined" if JOINED in xml else "a row per bag"}, window {width}x{height}, at least {least} wide', flush=True)
 
 
 def pack(uifiles, dist):
@@ -332,6 +338,7 @@ def main():
     ap.add_argument('--remove', nargs='+', choices=SKINS, default=[], metavar='SKIN', help='put the original bank window back')
     ap.add_argument('--pack', action='store_true', help='build the release zips in dist/')
     ap.add_argument('--size', type=int, choices=SIZES, help='slot size in pixels (default: keep the current one, at first 30)')
+    ap.add_argument('--bags', choices=['rows', 'joined'], help='every bag on its own row, or all slots together (default: keep the current one, at first rows)')
     ap.add_argument('--cols', type=int, help='starting grid columns (default: picked from the slot count)')
     a = ap.parse_args()
     if not a.game or not (a.game / 'uifiles').is_dir():
@@ -353,7 +360,7 @@ def main():
         ap.error('no *-Inventory.txt found: type /outputfile inventory in game first')
     else:
         try:
-            make(a.game, inv, a.cols, a.size, a.install)
+            make(a.game, inv, a.cols, a.size, a.install, a.bags)
         except ValueError as e:
             ap.error(str(e))
         print(f'In game: /loadskin {(a.install or ["onebank"])[0]} 1')
