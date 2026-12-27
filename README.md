@@ -17,6 +17,7 @@ One big bank window for EverQuest Legends: the slots of every bank bag together,
 - Every bag starts at the first column, with a small gap before the next one.
 - Each bag's slots rewrap as you resize the window, and all bags scroll together.
 - Bank bags, coins and buttons stay in place on the left.
+- Clicking a bag on the left still opens that bag in its normal window, so you can use either one.
 - Only the bank window changes. The rest of your skin stays as it is.
 
 ## Download
