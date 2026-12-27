@@ -1,5 +1,7 @@
 """Build EverQuest Legends bank windows that show the slots of every bank bag in one big window.
 
+Put this file in the EverQuest Legends folder, the one that holds uifiles, and run it there.
+
 The grid fits the bags the character really has. The game's UI files hold no logic, so a program has to
 refit it: leave `py one_bank.py --watch` running and make this in-game hotkey (a social):
     /outputfile inventory
@@ -329,10 +331,10 @@ def watch(game, cols):
 
 
 def main():
-    here = [Path(__file__).resolve().parent, Path.cwd(), Path(r'D:\EverQuest Legends')]
+    here = [Path(__file__).resolve().parent, Path.cwd()]
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--game', type=Path, default=next((p for p in here if (p / 'uifiles').is_dir()), None),
-                    help='game folder (found by itself when this script sits in it)')
+                    help='game folder, if this script is not in it')
     ap.add_argument('--watch', action='store_true', help='keep running, rebuild on every /outputfile inventory')
     ap.add_argument('--install', nargs='+', choices=SKINS, default=[], metavar='SKIN', help=f'put it into: {", ".join(SKINS)}')
     ap.add_argument('--remove', nargs='+', choices=SKINS, default=[], metavar='SKIN', help='put the original bank window back')
@@ -342,7 +344,7 @@ def main():
     ap.add_argument('--cols', type=int, help='starting grid columns (default: picked from the slot count)')
     a = ap.parse_args()
     if not a.game or not (a.game / 'uifiles').is_dir():
-        ap.error('game folder not found: pass --game')
+        ap.error('no uifiles folder here: put one_bank.py in the EverQuest Legends folder, or pass --game')
     if a.pack:
         pack(a.game / 'uifiles', Path(__file__).resolve().parent / 'dist')
         return
@@ -363,7 +365,8 @@ def main():
             make(a.game, inv, a.cols, a.size, a.install, a.bags)
         except ValueError as e:
             ap.error(str(e))
-        print(f'In game: /loadskin {(a.install or ["onebank"])[0]} 1')
+        live = a.install or [skin for skin in SKINS if ours(a.game / 'uifiles' / skin / FILE)] or ['onebank']
+        print('In game: ' + ' or '.join(f'/loadskin {skin} 1' for skin in live))
     if a.watch:
         try:
             watch(a.game, a.cols)

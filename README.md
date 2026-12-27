@@ -52,20 +52,23 @@ A game update can put the original bank window back. If so, install again.
 
 The downloads work without this. Use `one_bank.py` if you want the slots of all bags in one block without any gaps, which only works when the window is built for your exact bags. It needs Windows and Python 3.12 or newer.
 
-1. In game, type `/outputfile inventory`.
-2. Run the script. It keeps the original file for you:
+1. Put [`one_bank.py`](one_bank.py) in your EverQuest Legends folder, the one that holds the `uifiles` folder.
+2. In game, type `/outputfile inventory`.
+3. Open that folder in File Explorer, click the address bar, type `cmd` and press Enter. Then run:
 
 ```
-py one_bank.py --game "C:\path\to\EverQuest Legends" --install default_modern --bags joined
+py one_bank.py --install default_modern --bags joined
 ```
 
-3. In game, type `/loadskin default_modern 1`.
+4. In game, type `/loadskin default_modern 1`.
 
-Add `--size 40` for full-size slots. Leave out `--bags joined`, or use `--bags rows`, to start every bag on its own row. The script remembers both choices. `--remove default_modern` puts the original bank window back.
+Use the name of your own skin: `default`, `default_light` or `default_modern`. The script keeps the original bank window for you, and `py one_bank.py --remove default_modern` puts it back.
 
-After changing a bank bag, do the three steps again; `py one_bank.py --game "C:\path\to\EverQuest Legends"` is enough for step 2.
+Add `--size 40` for full-size slots. Leave out `--bags joined`, or use `--bags rows`, to start every bag on its own row. The script remembers both choices.
 
-To skip step 2, leave the same command with `--watch` running and make an in-game social with these lines:
+After changing a bank bag, do steps 2 to 4 again. This time `py one_bank.py` is enough.
+
+To skip step 3, leave `py one_bank.py --watch` running and make an in-game social with these lines:
 
 ```
 /outputfile inventory
