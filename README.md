@@ -6,9 +6,9 @@ One big bank window for EverQuest Legends: the slots of every bank bag together,
 
 *`default`, 40 pixel slots. Bags with fewer than 50 slots simply end sooner.*
 
-![Bank window in the light skin](docs/default_light-30px.png)
+![Bank window in the light skin](docs/default_light-30px-v1.1.png)
 
-*`default_light`, 30 pixel slots, still with the v1.0.0 layout.*
+*`default_light`, 30 pixel slots.*
 
 ![Bank window in the modern skin](docs/default_modern-30px.png)
 
