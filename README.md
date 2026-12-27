@@ -2,6 +2,10 @@
 
 One big bank window for EverQuest Legends: every slot of every bank bag in a single grid, like one large bag.
 
+![Bank window with every bag slot in one grid](docs/default-30px.png)
+
+*The `default` skin with 30 pixel slots, fitted to a 654-slot bank with the script.*
+
 - The grid rewraps as you resize the window, and scrolls.
 - Bank bags, coins and buttons stay in place on the left.
 - Only the bank window changes. The rest of your skin stays as it is.
