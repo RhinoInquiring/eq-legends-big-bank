@@ -10,6 +10,10 @@ One big bank window for EverQuest Legends: every slot of every bank bag in a sin
 
 *`default_light`, 30 pixel slots.*
 
+![Bank window in the modern skin](docs/default_modern-30px.png)
+
+*`default_modern`, 30 pixel slots.*
+
 - The grid rewraps as you resize the window, and scrolls.
 - Bank bags, coins and buttons stay in place on the left.
 - Only the bank window changes. The rest of your skin stays as it is.
