@@ -10,9 +10,9 @@ One big bank window for EverQuest Legends: the slots of every bank bag together,
 
 *`default_light`, 30 pixel slots.*
 
-![Bank window in the modern skin](docs/default_modern-30px.png)
+![Bank window in the modern skin](docs/default_modern-30px-v1.1.png)
 
-*`default_modern`, 30 pixel slots, still with the v1.0.0 layout.*
+*`default_modern`, 30 pixel slots.*
 
 - Every bag starts at the first column, with a small gap before the next one.
 - Each bag's slots rewrap as you resize the window, and all bags scroll together.
