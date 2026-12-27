@@ -2,17 +2,17 @@
 
 One big bank window for EverQuest Legends: the slots of every bank bag together, like one large bag.
 
-![Bank window with every bag slot in one grid](docs/default-30px.png)
+![Bank window with every bag on its own rows](docs/default-40px.png)
 
-*The `default` skin with 30 pixel slots. The screenshots are from v1.0.0; since v1.1.0 every bag starts on its own row.*
+*`default`, 40 pixel slots. Bags with fewer than 50 slots simply end sooner.*
 
 ![Bank window in the light skin](docs/default_light-30px.png)
 
-*`default_light`, 30 pixel slots.*
+*`default_light`, 30 pixel slots, still with the v1.0.0 layout.*
 
 ![Bank window in the modern skin](docs/default_modern-30px.png)
 
-*`default_modern`, 30 pixel slots.*
+*`default_modern`, 30 pixel slots, still with the v1.0.0 layout.*
 
 - Every bag starts at the first column, with a small gap before the next one.
 - Each bag's slots rewrap as you resize the window, and all bags scroll together.
@@ -44,7 +44,7 @@ A game update can put the original bank window back. If so, install again.
 
 ## Good to know
 
-- The downloads have room for a full bank: 16 bags with 50 slots each, 800 slots. With a smaller bag, the rest of its rows just shows as empty.
+- The downloads have room for a full bank: 16 bags with 50 slots each, 800 slots. A smaller bag shows only its real slots, and the rest of its two rows stays blank.
 - An item that sits directly in a bank spot, without a bag, shows on the left.
 - If slots at the bottom are out of line, make the window wider. The game misplaces slots when the grid gets too tall. The smallest window size prevents it on a 1440 pixel high screen; a smaller screen may need more width.
 

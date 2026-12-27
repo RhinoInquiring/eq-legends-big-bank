@@ -292,7 +292,7 @@ def make(game, inv, cols, size=None, installed=()):
 
 
 def pack(uifiles, dist):
-    """Fixed files for any bank: 16 spots with 50 slots each, the most there can be. A smaller bag leaves unused slots."""
+    """Fixed files for any bank: 16 spots with 50 slots each, the most there can be. The game draws only the slots a bag really has."""
     cells = [f'inventory/Bank {spot}/{slot}' for spot in range(16) for slot in range(50)]
     dist.mkdir(exist_ok=True)
     for skin in SKINS:
